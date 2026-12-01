@@ -1,4 +1,6 @@
+# PulseOps — Multi-Tenant Task & Incident Management System
 
+PulseOps is a production-grade, multi-tenant project and incident management platform (inspired by Linear and Jira) built with **React , **Node.js (Express)**, **PostgreSQL**, **Drizzle ORM**, and **Socket.io**.
 <img width="959" height="440" alt="Screenshot 2026-12-01 133613" src="https://github.com/user-attachments/assets/b09d6274-43a3-4c95-867b-0d8561cdfb68" /><img width="948" height="436" alt="Screenshot 2026-12-01 133751" src="https://github.com/user-attachments/assets/d9359d75-7553-4050-a160-4b881dbe71f0" />
 <img width="959" height="442" alt="Screenshot 2026-12-01 133733" src="https://github.com/user-attachments/assets/47a1b317-7e4e-4bee-9faf-7c07857681ed" />
 <img width="959" height="433" alt="Screenshot 2026-12-01 133717" src="https://github.com/user-attachments/assets/3c51e297-ddd9-4eb1-aca7-883ea3ef8803" />
