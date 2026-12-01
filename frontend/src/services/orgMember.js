@@ -5,6 +5,7 @@ import { handleApiError } from './auth';
 export const addMemberToOrg = async ({ orgSlug, email, roleId }) => {
     try {
         const res = await API.post(`/org-members/${orgSlug}/add-member`, { email, roleId });
+        console.log("response:",res)
         return res.data;
     } catch (error) {
         handleApiError(error);

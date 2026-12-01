@@ -7,6 +7,7 @@ export const CreateIssueModal = ({
     orgSlug,
     projectId,
     statuses = [],
+    members = [], 
     defaultStatusId = '',
 }) => {
     const [formData, setFormData] = useState({
@@ -14,6 +15,7 @@ export const CreateIssueModal = ({
         description: '',
         priority: 'MEDIUM',
         statusId: defaultStatusId || statuses[0]?.id || '',
+        assigneeId: '',
     });
 
     const { mutate: createIssue, isPending } = useCreateIssue();
@@ -29,8 +31,14 @@ export const CreateIssueModal = ({
 
     const handleSubmit = (e) => {
         e.preventDefault();
+
+        const payload = {
+            ...formData,
+            assigneeId: formData.assigneeId || null,
+        };
+
         createIssue(
-            { orgSlug, projectId, data: formData },
+            { orgSlug, projectId, data: payload },
             {
                 onSuccess: () => {
                     setFormData({
@@ -38,6 +46,7 @@ export const CreateIssueModal = ({
                         description: '',
                         priority: 'MEDIUM',
                         statusId: statuses[0]?.id || '',
+                        assigneeId: '',
                     });
                     onClose();
                 },
@@ -107,6 +116,29 @@ export const CreateIssueModal = ({
                                 <option value="CRITICAL">CRITICAL</option>
                             </select>
                         </div>
+                    </div>
+
+                    {/* Assignee Dropdown */}
+                    <div>
+                        <label className="mb-1 block text-sm font-medium text-gray-700">
+                            Assign To
+                        </label>
+                        <select
+                            value={formData.assigneeId}
+                            onChange={(e) =>
+                                setFormData({ ...formData, assigneeId: e.target.value })
+                            }
+                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                        >
+                            <option value="">Unassigned</option>
+                            {members.map((m) => {
+                                return (
+                                    <option key={m.userId} value={m.userId}>
+                                        {m.name} ({m.email})
+                                    </option>
+                                );
+                            })}
+                        </select>
                     </div>
 
                     <div>

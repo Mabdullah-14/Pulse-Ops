@@ -19,7 +19,7 @@ const TeamMember = () => {
   const { data, isLoading, isError, error } = useOrganizationMembers(orgSlug);
   const { mutate: changeRole, isPending: isChangingRole } = useChangeRole();
 
-  const members = data?.data || [];
+const members = Array.isArray(data) ? data : data?.data || data?.members || [];
 
   const canAddMember = hasPermission(PERMISSIONS.MEMBER_ADD);
   const canUpdateRole = hasPermission(PERMISSIONS.MEMBER_UPDATE_ROLE);
@@ -33,7 +33,7 @@ const TeamMember = () => {
     changeRole(
       { orgSlug, userId: targetUserId, roleId: newRoleId },
       {
-        onSuccess: () => showToast('Role updated successfully!'),
+        // onSuccess: () => showToast('Role updated successfully!'),
         onError: (err) => alert(err?.response?.data?.message || err.message || 'Failed to update role'),
       }
     );

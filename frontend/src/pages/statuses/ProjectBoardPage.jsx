@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { Search } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useGetProjectById } from "../../hooks/queries/projects/useGetProjectsById";
 import { useGetStatuses } from "../../hooks/queries/statuses/useGetStatuses";
 import { useGetIssues } from "../../hooks/queries/issues/useGetIssues";
 import { useMoveIssue } from "../../hooks/mutations/issues/useMoveIssue";
+import { useOrganizationMembers } from '../../hooks/queries/orgMembers/useOrganizationMembers'
 import { useOrgSocket } from "../../hooks/useOrgSocket";
 import { useDebounce } from "../../hooks/useDebounce";
 import { StatusBoardHeader } from "../../components/statuses/StatusBoardHeader";
@@ -16,15 +17,33 @@ import { DeleteStatusModal } from "../../components/statuses/DeleteStatusModal";
 import { CreateIssueModal } from "../../components/issues/CreateIssueModal";
 import { EditIssueModal } from "../../components/issues/EditIssueModal";
 import { DeleteIssueModal } from "../../components/issues/DeleteIssueModal";
-import {ProjectBoardSkeleton} from '../../components/skeletons/ProjectBoardSkeleton'
+import { ProjectBoardSkeleton } from "../../components/skeletons/ProjectBoardSkeleton";
+
 export const ProjectBoardPage = () => {
     const { orgSlug, projectId } = useParams();
 
     // Filter States
-    const [search, setSearch] = useState("");
-    const [statusId, setStatusId] = useState("");
-    const [priority, setPriority] = useState("");
-    const [assigneeId, setAssigneeId] = useState("");
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const search = searchParams.get("search") || "";
+    const statusId = searchParams.get("statusId") || "";
+    const priority = searchParams.get("priority") || "";
+    const assigneeId = searchParams.get("assigneeId") || "";
+
+    const updateFilter = (key, value) => {
+        setSearchParams(
+            (prev) => {
+                const next = new URLSearchParams(prev);
+                if (value) {
+                    next.set(key, value);
+                } else {
+                    next.delete(key);
+                }
+                return next;
+            },
+            { replace: true }
+        );
+    };
 
     const debouncedSearch = useDebounce(search, 400);
 
@@ -73,10 +92,11 @@ export const ProjectBoardPage = () => {
         ? statusRes
         : statusRes?.statuses || statusRes?.data || [];
     const issues = issuesRes?.pages?.flatMap((page) => page?.data || []) || [];
+
+    const { data: membersRes } = useOrganizationMembers(orgSlug)
+    const members = Array.isArray(membersRes) ? membersRes : membersRes?.members || membersRes?.data || []
+
     useOrgSocket(project?.organizationId || project?.orgId);
-
-
-    
 
     if (isError) {
         return (
@@ -93,9 +113,10 @@ export const ProjectBoardPage = () => {
                 orgSlug={orgSlug}
                 onOpenCreateStatus={() => setIsCreateStatusOpen(true)}
             />
-            {isProjectLoading && <ProjectBoardSkeleton/>}
 
-            {statuses.length === 0 ? (
+            {isProjectLoading || isStatusLoading ? (
+                <ProjectBoardSkeleton />
+            ) : statuses.length === 0 ? (
                 <StatusEmptyState onOpenCreate={() => setIsCreateStatusOpen(true)} />
             ) : (
                 <div className="min-w-0">
@@ -109,10 +130,37 @@ export const ProjectBoardPage = () => {
                             <input
                                 type="search"
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
+                                onChange={(e) => updateFilter("search", e.target.value)}
                                 placeholder="Search issues..."
                                 className="w-full rounded-lg border border-gray-200/80 bg-gray-50/80 py-2 pl-9 pr-3 text-sm text-gray-800 outline-none placeholder:text-gray-400 transition-all hover:border-gray-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 sm:py-1.5"
                             />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <select
+                                value={priority}
+                                onChange={(e) => updateFilter("priority", e.target.value)}
+                                className="rounded-lg border border-gray-200/80 bg-gray-50/80 px-3 py-1.5 text-sm text-gray-700 outline-none"
+                            >
+                                <option value="">All Priorities</option>
+                                <option value="LOW">LOW</option>
+                                <option value="MEDIUM">MEDIUM</option>
+                                <option value="HIGH">HIGH</option>
+                                <option value="CRITICAL">CRITICAL</option>
+                            </select>
+
+                            <select
+                                value={assigneeId}
+                                onChange={(e) => updateFilter("assigneeId", e.target.value)}
+                                className="rounded-lg border border-gray-200/80 bg-gray-50/80 px-3 py-1.5 text-sm text-gray-700 outline-none"
+                            >
+                                <option value="">All Assignees</option>
+                                {members.map((m) => (
+                                    <option key={m.userId} value={m.userId}>
+                                        {m.name}
+                                    </option>
+                                ))}
+                            </select>
+
                         </div>
                     </div>
 
@@ -124,7 +172,7 @@ export const ProjectBoardPage = () => {
                             projectKey={project?.key}
                             onEditStatus={(status) => setEditingStatus(status)}
                             onDeleteStatus={(status) => setDeletingStatus(status)}
-                            onOpenCreateIssue={(statusId) => setCreateIssueStatusId(statusId)}
+                            onOpenCreateIssue={(id) => setCreateIssueStatusId(id)}
                             onEditIssue={(issue) => setEditingIssue(issue)}
                             onDeleteIssue={(issue) => setDeletingIssue(issue)}
                         />
@@ -151,6 +199,7 @@ export const ProjectBoardPage = () => {
                 orgSlug={orgSlug}
                 projectId={projectId}
                 nextPosition={statuses.length + 1}
+                existingStatus={statuses}
             />
 
             <EditStatusModal
@@ -175,6 +224,7 @@ export const ProjectBoardPage = () => {
                 projectId={projectId}
                 statuses={statuses}
                 defaultStatusId={createIssueStatusId}
+                members={members}
             />
 
             <EditIssueModal

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { ErrorBoundary } from 'react-error-boundary';
 import { useGetProjects } from '../../hooks/queries/projects/useGetProject';
 import { ProjectHeader } from '../../components/projects/ProjectHeader';
 import { ProjectList } from '../../components/projects/ProjectList';
@@ -7,7 +8,9 @@ import { ProjectEmptyState } from '../../components/projects/ProjectEmptyState';
 import { CreateProjectModal } from '../../components/projects/CreateProjectModal';
 import { EditProjectModal } from '../../components/projects/EditProjectModal';
 import { DeleteProjectModal } from '../../components/projects/DeleteProjectModal';
-import { ProjectsPageSkeleton } from '../../components/skeletons/ProjectPageSkeleton'
+import { ProjectsPageSkeleton } from '../../components/skeletons/ProjectPageSkeleton';
+import { WidgetErrorFallback } from '../../components/common/WidgetErrorFallback';
+
 export const ProjectsPage = () => {
     const { orgSlug } = useParams();
     const { data, isLoading, isError } = useGetProjects({ orgSlug });
@@ -25,8 +28,6 @@ export const ProjectsPage = () => {
             p.name?.toLowerCase().includes(normalizedQuery) ||
             p.key?.toLowerCase().includes(normalizedQuery)
     );
-
-
 
     if (isError) {
         return (
@@ -46,36 +47,48 @@ export const ProjectsPage = () => {
 
             {isLoading && <ProjectsPageSkeleton />}
 
-            <div className="mt-4 min-w-0 sm:mt-6">
-                {filteredProjects.length === 0 ? (
-                    <ProjectEmptyState onOpenCreate={() => setIsCreateOpen(true)} />
-                ) : (
-                    <ProjectList
-                        projects={filteredProjects}
-                        orgSlug={orgSlug}
-                        onEdit={(project) => setEditingProject(project)}
-                        onDelete={(project) => setDeletingProject(project)}
+            <ErrorBoundary
+                resetKeys={[orgSlug, normalizedQuery]}
+                fallbackRender={(fallbackProps) => (
+                    <WidgetErrorFallback
+                        {...fallbackProps}
+                        title="Failed to load projects list"
                     />
                 )}
-            </div>
+            >
+                {!isLoading && (
+                    <div className="mt-4 min-w-0 sm:mt-6">
+                        {filteredProjects.length === 0 ? (
+                            <ProjectEmptyState onOpenCreate={() => setIsCreateOpen(true)} />
+                        ) : (
+                            <ProjectList
+                                projects={filteredProjects}
+                                orgSlug={orgSlug}
+                                onEdit={(project) => setEditingProject(project)}
+                                onDelete={(project) => setDeletingProject(project)}
+                            />
+                        )}
+                    </div>
+                )}
 
-            <CreateProjectModal
-                isOpen={isCreateOpen}
-                onClose={() => setIsCreateOpen(false)}
-                orgSlug={orgSlug}
-            />
+                <CreateProjectModal
+                    isOpen={isCreateOpen}
+                    onClose={() => setIsCreateOpen(false)}
+                    orgSlug={orgSlug}
+                />
 
-            <EditProjectModal
-                project={editingProject}
-                onClose={() => setEditingProject(null)}
-                orgSlug={orgSlug}
-            />
+                <EditProjectModal
+                    project={editingProject}
+                    onClose={() => setEditingProject(null)}
+                    orgSlug={orgSlug}
+                />
 
-            <DeleteProjectModal
-                project={deletingProject}
-                onClose={() => setDeletingProject(null)}
-                orgSlug={orgSlug}
-            />
+                <DeleteProjectModal
+                    project={deletingProject}
+                    onClose={() => setDeletingProject(null)}
+                    orgSlug={orgSlug}
+                />
+            </ErrorBoundary>
         </div>
     );
 };

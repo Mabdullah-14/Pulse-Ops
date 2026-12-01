@@ -87,11 +87,15 @@ const handleOrganizationMembers = async (req, res) => {
         const { orgId } = req.tenant;
 
         const members = await organizationMembers(orgId);
+        console.log(members)
         return res.status(200).json({
             success: true,
             data: members,
+            
         });
+        
     } catch (error) {
+        
         return res.status(500).json({
             success: false,
             message: error.message,

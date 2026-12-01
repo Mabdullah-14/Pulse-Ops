@@ -2,7 +2,12 @@ const { eq, and, asc, isNull } = require('drizzle-orm');
 const { projects } = require('../database/schema/projects');
 const { statuses } = require('../database/schema/status');
 const { issues } = require('../database/schema/issues');
+const { organizationMembers } = require('../database/schema/organization_members')
 const { db } = require('../config/db');
+
+
+
+
 
 const createProject = async (data, tx = db) => {
     const [newProject] = await db.insert(projects).values(data).returning();
@@ -79,4 +84,5 @@ module.exports = {
     getProjectByKey,
     updateProject,
     deleteProject,
+   
 };

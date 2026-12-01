@@ -5,6 +5,9 @@ const createStatusSchema = z.object({
     .string({ required_error: 'Column name is required' })
     .min(1, 'Column name cannot be empty')
     .max(50, 'Column name cannot exceed 50 characters'),
+  position:z
+    .number({required_error:'position is required'})
+    .min(0)
 });
 
 const updateStatusSchema = z.object({

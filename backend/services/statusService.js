@@ -10,14 +10,31 @@ const createStatus = async (organizationId, userId, projectId, data) => {
   }
 
   const existingStatuses = await statusRepo.getStatusesByProject(projectId);
-  const nextPosition = existingStatuses.length;
+  const targetPosition = data.position
+  const existingPosition = existingStatuses.some(
+    (status) => status.position === targetPosition
+  )
+  if (existingPosition) {
+    throw new Error('Status with position already exists')
+  }
+
+  const targetName=data.name
+  const existingName=existingStatuses.some(
+    (status)=> status.name===targetName
+  )
+   if(existingName){
+    throw new Error('Status with this name already exists')
+   }
+
+  // const nextPosition = existingStatuses.length;
 
   return await db.transaction(async (tx) => {
     const newStatus = await statusRepo.createStatus(
       {
         projectId,
-        name: data.name.trim(),
-        position: data.position !== undefined ? data.position : nextPosition,
+        name: targetName.trim(),
+        position: targetPosition,
+        
       },
       tx
     );

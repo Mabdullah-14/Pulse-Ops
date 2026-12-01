@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useParams, NavLink, Link, Navigate } from 'react-router-dom';
+import { ErrorBoundary } from 'react-error-boundary';
 import { Menu, X } from 'lucide-react';
 import { useVerifyMembership } from '../../hooks/queries/orgMembers/userUserVerifyMember';
 import { PERMISSIONS } from '../../constants/Permisson';
 import { WorkspaceLayoutSkeleton } from '../../components/skeletons/WorkSpaceLayout'
+import { WidgetErrorFallback } from '../../components/common/WidgetErrorFallBack';
 const WorkspaceLayout = () => {
     const { orgSlug } = useParams();
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -140,7 +142,17 @@ const WorkspaceLayout = () => {
             </aside>
 
             <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-                <Outlet context={{ membership }} />
+                <ErrorBoundary
+                    resetKeys={[orgSlug]}
+                    fallbackRender={(fallbackProps) => (
+                        <WidgetErrorFallback
+                            {...fallbackProps}
+                            title="Failed to load workspace view"
+                        />
+                    )}
+                >
+                    <Outlet context={{ membership }} />
+                </ErrorBoundary>
             </main>
         </div>
     );

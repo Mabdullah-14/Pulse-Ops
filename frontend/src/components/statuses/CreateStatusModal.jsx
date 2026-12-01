@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCreateStatus } from '../../hooks/mutations/statuses/useCreateStatus';
 
 export const CreateStatusModal = ({
@@ -7,28 +7,72 @@ export const CreateStatusModal = ({
     orgSlug,
     projectId,
     nextPosition = 1,
+    existingStatus = [],
 }) => {
     const [formData, setFormData] = useState({
         name: '',
         position: nextPosition,
     });
+    const [error, setError] = useState('');
 
     const { mutate: createStatus, isPending } = useCreateStatus();
+
+    useEffect(() => {
+        if (isOpen) {
+            setFormData({ name: '', position: nextPosition });
+            setError('');
+        }
+    }, [isOpen, nextPosition]);
 
     if (!isOpen) return null;
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        setError('');
+
+        const trimmedName = formData.name.trim();
+        if (!trimmedName) {
+            setError('Column name cannot be empty');
+            return;
+        }
+
+        const targetPosition = Number(formData.position);
+        const statusList = Array.isArray(existingStatus) ? existingStatus : [];
+
+        const isPositionTaken = statusList.some(
+            (status) => Number(status.position) === targetPosition
+        );
+
+        if (isPositionTaken) {
+            setError('Status with this position already exists');
+            return;
+        }
+
+        const isNameTaken = statusList.some(
+            (status) => status.name?.trim().toLowerCase() === trimmedName.toLowerCase()
+        );
+
+        if (isNameTaken) {
+            setError('Status with this name already exists');
+            return;
+        }
+
         createStatus(
             {
                 orgSlug,
                 projectId,
-                data: { ...formData, position: Number(formData.position) },
+                data: { name: trimmedName, position: targetPosition },
             },
             {
                 onSuccess: () => {
-                    setFormData({ name: '', position: nextPosition + 1 });
                     onClose();
+                },
+                onError: (err) => {
+                    setError(
+                        err?.response?.data?.message ||
+                        err?.message ||
+                        'Failed to create status'
+                    );
                 },
             }
         );
@@ -50,7 +94,10 @@ export const CreateStatusModal = ({
                             type="text"
                             required
                             value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                            onChange={(e) => {
+                                setError('');
+                                setFormData({ ...formData, name: e.target.value });
+                            }}
                             placeholder="e.g. To Do, In Progress, Review"
                             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
                         />
@@ -64,11 +111,15 @@ export const CreateStatusModal = ({
                             type="number"
                             min={0}
                             value={formData.position}
-                            onChange={(e) =>
-                                setFormData({ ...formData, position: e.target.value })
-                            }
+                            onChange={(e) => {
+                                setError('');
+                                setFormData({ ...formData, position: e.target.value });
+                            }}
                             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
                         />
+                        {error && (
+                            <p className="mt-1 text-xs font-medium text-red-600">{error}</p>
+                        )}
                     </div>
 
                     <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end sm:gap-3">

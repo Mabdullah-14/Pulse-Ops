@@ -1,7 +1,7 @@
 const { Server } = require('socket.io');
 const { and, eq } = require('drizzle-orm');
-const {db} = require('../config/db')
-const {organizationMembers} = require('../database/schema/organization_members')
+const { db } = require('../config/db');
+const { organizationMembers } = require('../database/schema/organization_members');
 const { socketMiddleware } = require('../middleware/socketMiddleware');
 
 let io;
@@ -13,21 +13,26 @@ async function initSocket(httpServer) {
             methods: ['GET', 'POST', 'PATCH', 'DELETE'],
             credentials: true,
         },
-        transports:['polling','websocket']
+        transports: ['polling', 'websocket'],
     });
 
     io.use(socketMiddleware);
 
     io.on('connection', (socket) => {
+        const userId = socket.user?.id || socket.user?.userId;
+        if (userId) {
+            socket.join(`user:${userId}`);
+        }
+
         socket.on('join_org', async (orgId) => {
             try {
                 if (!orgId) return;
-                const userId = socket.user?.id || socket.user?.userId;
+                const currentUserId = socket.user?.id || socket.user?.userId;
 
                 const membership = await db.query.organizationMembers.findFirst({
                     where: and(
                         eq(organizationMembers.organizationsId, orgId),
-                        eq(organizationMembers.userId, userId)
+                        eq(organizationMembers.userId, currentUserId)
                     ),
                 });
 

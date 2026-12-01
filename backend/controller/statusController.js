@@ -5,8 +5,9 @@ const createStatus = async (req, res) => {
     const organizationId = req.tenant.orgId;
     const userId = req.user.id;
     const { projectId } = req.params;
+   
 
-    const status = await statusService.createStatus(organizationId, userId, projectId, req.body);
+    const status = await statusService.createStatus(organizationId, userId, projectId, req.body,);
 
     return res.status(201).json({
       success: true,
@@ -27,7 +28,7 @@ const getStatuses = async (req, res) => {
     const { projectId } = req.params;
 
     const statuses = await statusService.getStatuses(organizationId, projectId);
-
+    
     return res.status(200).json({
       success: true,
       data: statuses,

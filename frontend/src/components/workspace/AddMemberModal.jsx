@@ -10,7 +10,7 @@ const AddMemberModal = ({ isOpen, onClose, orgSlug, onSuccessMessage }) => {
     const [roleId, setRoleId] = useState('');
     const [error, setError] = useState('');
 
-    const { mutate: addMember, isPending } = useAddMemberToOrg();
+    const { mutate: addMember, isPending } = useAddMemberToOrg(orgSlug);
     const { data: rolesRes, isLoading: isRolesLoading } = useGetRoles({ orgSlug });
 
     if (!isOpen) return null;
@@ -39,7 +39,7 @@ const AddMemberModal = ({ isOpen, onClose, orgSlug, onSuccessMessage }) => {
                     setRoleId('');
                     setError('');
                     onClose();
-                    onSuccessMessage?.('Member added successfully!');
+                    // onSuccessMessage?.('Member added successfully!');
                 },
                 onError: (err) => {
                     setError(err?.response?.data?.message || err?.message || 'Failed to add member');

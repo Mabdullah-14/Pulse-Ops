@@ -44,7 +44,7 @@ const addMember = async ({ organizationsId, email, roleId, actorId }) => {
     if (actorId) {
       await logActivity(
         {
-          orgId: organizationsId, // ✅ 'organizationId' ko 'orgId' kar diya
+          orgId: organizationsId, 
           userId: actorId,
           action: AUDIT_ACTIONS.MEMBER_ADDED,
           entityType: ENTITY_TYPES.MEMBER,
@@ -111,7 +111,7 @@ const changeRole = async (orgId, targetUserId, newRoleId, actorId) => {
     if (actorId) {
       await logActivity(
         {
-          orgId, // ✅ 'organizationId' ko 'orgId' kar diya
+          orgId, 
           userId: actorId,
           action: AUDIT_ACTIONS.MEMBER_ROLE_UPDATED,
           entityType: ENTITY_TYPES.MEMBER,

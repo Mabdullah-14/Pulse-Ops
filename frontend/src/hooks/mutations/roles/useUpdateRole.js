@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 export const useUpdateRole = (orgSlug) => {
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: ({  roleId }, data) => updateRole({ orgSlug, roleId }, data),
+        mutationFn: ({  roleId ,data}) => updateRole({ orgSlug, roleId,data }),
         onSuccess: () => {
             toast.success('Role updated successFully')
             queryClient.invalidateQueries({ queryKey: ['roles', orgSlug] })

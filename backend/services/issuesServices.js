@@ -3,6 +3,7 @@ const { getIo } = require('../config/socket');
 const issueRepo = require('../repositories/issuesRepo');
 const projectRepo = require('../repositories/projectsrepo');
 const statusRepo = require('../repositories/statusRepo');
+const notificationRepo = require('../repositories/notificationRepo');
 const { logActivity } = require('./auditLogsServices');
 const { AUDIT_ACTIONS, ENTITY_TYPES } = require('../constants/auditAction');
 
@@ -10,7 +11,15 @@ const emitToOrg = (organizationId, eventName, payload) => {
   try {
     getIo().to(`org:${organizationId}`).emit(eventName, payload);
   } catch (error) {
-    console.warn('Socket emit skipped:', error.message); // Fixed: error instead of err
+    console.log('Socket emit skipped:', error.message);
+  }
+};
+
+const emitToUser = (targetUserId, eventName, payload) => {
+  try {
+    getIo().to(`user:${targetUserId}`).emit(eventName, payload);
+  } catch (error) {
+    console.log('User socket emit skipped:', error.message);
   }
 };
 
@@ -34,11 +43,23 @@ const validateProjectAndStatus = async (organizationId, projectId, statusId = nu
   return project;
 };
 
-const createIssue = async (organizationId, userId, projectId, data) => {
-  await validateProjectAndStatus(organizationId, projectId, data.statusId);
+const validateAssignee = async (organizationId, assigneeId) => {
+  if (!assigneeId) return;
 
-  // Store result in variable instead of returning immediately
-  const newIssue = await db.transaction(async (tx) => {
+  const isMember = await projectRepo.isUserInOrg(organizationId, assigneeId);
+  if (!isMember) {
+    const err = new Error('Assigned user is not a member of this organization');
+    err.statusCode = 400;
+    throw err;
+  }
+};
+
+// 1. Create Issue
+const createIssue = async (organizationId, userId, projectId, data) => {
+  const project = await validateProjectAndStatus(organizationId, projectId, data.statusId);
+  await validateAssignee(organizationId, data.assigneeId);
+
+  const { newIssue, createdNotification } = await db.transaction(async (tx) => {
     const lastIssue = await issueRepo.getLastIssueInProject(projectId, tx);
     const nextIssueNumber = lastIssue ? lastIssue.issueNumber + 1 : 1;
 
@@ -69,21 +90,39 @@ const createIssue = async (organizationId, userId, projectId, data) => {
         metadata: {
           title: created.title,
           issueNumber: created.issueNumber,
+          assigneeId: created.assigneeId,
           projectId,
         },
       },
       tx
     );
 
-    return created;
+    let notification = null;
+    if (created.assigneeId && created.assigneeId !== userId) {
+      notification = await notificationRepo.createNotification(
+        {
+          userId: created.assigneeId,
+          actorId: userId,
+          organizationId,
+          message: `You were assigned to issue #${created.issueNumber} "${created.title}"`,
+          link: project.slug ? `/orgs/${project.slug}/projects/${projectId}` : null,
+        },
+        tx
+      );
+    }
+
+    return { newIssue: created, createdNotification: notification };
   });
 
-  // Now runs AFTER the database transaction commits
   emitToOrg(organizationId, 'ISSUE_CREATED', {
     issue: newIssue,
     actorId: userId,
     message: `New issue #${newIssue.issueNumber} "${newIssue.title}" created`,
   });
+
+  if (createdNotification) {
+    emitToUser(newIssue.assigneeId, 'NOTIFICATION_NEW', createdNotification);
+  }
 
   return newIssue;
 };
@@ -121,19 +160,38 @@ const getSingleIssue = async (organizationId, projectId, issueId) => {
 
 // 4. Update Issue
 const updateIssue = async (organizationId, userId, projectId, issueId, clientVersion, data) => {
-  await validateProjectAndStatus(organizationId, projectId, data.statusId);
+  const project = await validateProjectAndStatus(organizationId, projectId, data.statusId);
+
+  if (data.assigneeId !== undefined) {
+    await validateAssignee(organizationId, data.assigneeId);
+  }
+
 
   const existingIssue = await issueRepo.getIssueById(projectId, issueId);
+
   if (!existingIssue) {
     const err = new Error('Issue not found');
     err.statusCode = 404;
     throw err;
   }
 
-  // Define whether the status column changed
-  const isMoved = Boolean(data.statusId && data.statusId !== existingIssue.statusId);
+  // const existingIssuesVersion=existingIssue.version
 
-  const updated = await db.transaction(async (tx) => {
+  // if(clientVersion !== existingIssuesVersion){
+  //   const err= new Error('Vesion not matched ')
+  //   err.statusCode=409;
+  //   throw err
+  // }
+
+
+  const isMoved = Boolean(data.statusId && data.statusId !== existingIssue.statusId);
+  const isNewAssignee = Boolean(
+    data.assigneeId &&
+    data.assigneeId !== existingIssue.assigneeId &&
+    data.assigneeId !== userId
+  );
+
+  const { updated, createdNotification } = await db.transaction(async (tx) => {
     const updatedIssue = await issueRepo.updateIssueWithVersion(
       projectId,
       issueId,
@@ -145,7 +203,7 @@ const updateIssue = async (organizationId, userId, projectId, issueId, clientVer
     if (!updatedIssue) {
       const err = new Error('Conflict: This issue was modified by another user. Please refresh.');
       err.statusCode = 409;
-      err.latestVersion = existingIssue.version;
+      err.latestVersion = existingIssue;
       throw err;
     }
 
@@ -164,7 +222,21 @@ const updateIssue = async (organizationId, userId, projectId, issueId, clientVer
       tx
     );
 
-    return updatedIssue;
+    let notification = null;
+    if (isNewAssignee) {
+      notification = await notificationRepo.createNotification(
+        {
+          userId: data.assigneeId,
+          actorId: userId,
+          organizationId,
+          message: `You were assigned to issue #${updatedIssue.issueNumber} "${updatedIssue.title}"`,
+          link: project.slug ? `/orgs/${project.slug}/projects/${projectId}` : null,
+        },
+        tx
+      );
+    }
+
+    return { updated: updatedIssue, createdNotification: notification };
   });
 
   const eventName = isMoved ? 'ISSUE_MOVED' : 'ISSUE_UPDATED';
@@ -175,6 +247,10 @@ const updateIssue = async (organizationId, userId, projectId, issueId, clientVer
       ? `Issue #${updated.issueNumber} "${updated.title}" moved to another column`
       : `Issue #${updated.issueNumber} "${updated.title}" updated`,
   });
+
+  if (createdNotification) {
+    emitToUser(data.assigneeId, 'NOTIFICATION_NEW', createdNotification);
+  }
 
   return updated;
 };

@@ -1,4 +1,4 @@
-const auditLogService = require('../services/auditLogsServices')
+ const auditLogService = require('../services/auditLogsServices')
 
 const getAllLogs = async (req, res) => {
     try {

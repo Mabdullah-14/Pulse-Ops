@@ -11,6 +11,7 @@ import { ProjectsPage } from './pages/projects/ProjectPage';
 import { ProjectBoardPage } from './pages/statuses/ProjectBoardPage';
 import { RolesPage } from './pages/role/RolesPage';
 import {AuditLogsPage} from './pages/auditlogs/AuditLogsPage'
+
 function App() {
   return (
     <BrowserRouter>

@@ -16,7 +16,7 @@ export const useChangeRole = () => {
         queryKey: ['member-details', variables.orgSlug, variables.userId],
       });
     },
-    onError:()=>{
+    onError: () => {
       toast.error('Something went wrong while changing role')
     }
   });

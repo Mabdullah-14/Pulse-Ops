@@ -6,6 +6,6 @@ export const useOrganizationMembers = (orgSlug) => {
     queryKey: ['org-members', orgSlug],
     queryFn: () => getOrganizationMembers(orgSlug),
     enabled: !!orgSlug,
- 
+    
   });
 };

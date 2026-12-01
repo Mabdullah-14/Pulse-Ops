@@ -1,6 +1,18 @@
 const { eq, and, desc, asc, isNull, or, ilike, lt } = require('drizzle-orm');
 const { db } = require('../config/db');
 const { issues } = require('../database/schema/issues');
+const { organizationMembers } = require('../database/schema/organization_members')
+
+const isUserInOrg = async (organizationId, userId) => {
+  if (!userId) return false
+
+  const member = await db.query.organizationMembers.findFirst({
+    where: and(
+      eq(organizationMembers.organizationsId, organizationId),
+      eq(organizationMembers.userId, userId)
+    )
+  })
+}
 
 const getLastIssueInProject = async (projectId, tx = db) => {
   return await tx.query.issues.findFirst({
@@ -122,4 +134,5 @@ module.exports = {
   createIssue,
   updateIssueWithVersion,
   softDeleteIssue,
+  isUserInOrg
 };

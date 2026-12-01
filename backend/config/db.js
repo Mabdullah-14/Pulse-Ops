@@ -11,12 +11,14 @@ const { issues } = require('../database/schema/issues');
 const { auditLogs } = require('../database/schema/audit_logs');
 const { auditLogsRelations } = require('../database/schema/audit_relations');
 const { idempotencyKeys } = require('../database/schema/idempotency');
+const { notifications } = require('../database/schema/notifications')
 
 const {
   organizationRelations,
   organizationMembersRelations,
   organizationRolesRelations,
   userRelations,
+
 } = require('../database/schema/relations');
 const {
   projectRelations,
@@ -24,6 +26,7 @@ const {
   issueRelations,
 } = require('../database/schema/projectRelations');
 
+const { notificationsRelations } = require('../database/schema/notification_relations')
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
@@ -47,6 +50,8 @@ const db = drizzle(pool, {
     auditLogs,
     auditLogsRelations,
     idempotencyKeys,
+    notifications,
+    notificationsRelations
   },
 });
 
